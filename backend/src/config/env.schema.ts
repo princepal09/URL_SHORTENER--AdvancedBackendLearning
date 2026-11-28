@@ -18,9 +18,15 @@ export const envSchema = z.object({
   LOGIN_RATE_LIMIT_SIZE: z.coerce.number(),
   SHORT_URL_RATE_LIMIT_WINDOW_MS: z.coerce.number(),
   SHORT_URL_RATE_LIMIT_SIZE: z.coerce.number(),
-  SHORT_URL_TOKEN_BUCKET_CAPACITY:z.coerce.number(),
-  SHORT_URL_TOKEN_REFILL_RATE:z.coerce.number(),
-  SHORT_URL_TOKEN_REFILL_INTERVAL:z.coerce.number(),
+  SHORT_URL_TOKEN_BUCKET_CAPACITY: z.coerce.number(),
+  SHORT_URL_TOKEN_REFILL_RATE: z.coerce.number(),
+  SHORT_URL_TOKEN_REFILL_INTERVAL: z.coerce.number(),
+  URL_CACHE_TTL: z.coerce.number(),
+  HOT_URL_CACHE_TTL: z.coerce.number(),
+  CACHE_WARMER_TIME_EVERY: z.coerce.number(),
+  WARM_HOT_URLS_LIMIT: z.coerce.number(),
+  LOCK_TTL_SECONDS: z.coerce.number(),
+  JITTER_PERCENT: z.coerce.number(),
 });
 
 export type Env = z.infer<typeof envSchema>;

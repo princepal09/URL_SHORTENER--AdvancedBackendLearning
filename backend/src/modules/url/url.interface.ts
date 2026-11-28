@@ -5,5 +5,6 @@ import { createShortUrlType } from './url.types.js';
 export interface IUrlRepository {
   findShortUrlByShortCode(shortCode: string): Promise<ShortURL | null>;
   createShortUrl(data: createShortUrlType): Promise<ShortURL>;
-  updateShortUrl(shortCode:string, data:UpdateUrlInputType):Promise<ShortURL | null>;
+  updateShortUrl(shortCode: string, data: UpdateUrlInputType): Promise<ShortURL | null>;
+  findTopHotUrls(limit:number):Promise<ShortURL[]>
 }

@@ -13,10 +13,10 @@ export class UrlService {
 
     const parsedOriginalUrl = parseUrl(originalUrl);
 
-    console.log(parsedOriginalUrl)
+    console.log(parsedOriginalUrl);
 
     const MAX_RETRIES = 5;
-    
+
     for (let i = 0; i < MAX_RETRIES; i++) {
       const shortCode = createShortCode();
 
