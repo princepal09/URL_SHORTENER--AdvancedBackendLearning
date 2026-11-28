@@ -13,4 +13,5 @@ export class AnalyticsService {
       referrer: data.referrer,
     });
   }
+  
 }

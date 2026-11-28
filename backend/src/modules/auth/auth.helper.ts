@@ -4,23 +4,24 @@ import { JwtPayloadType } from './auth.type.js';
 import { Response } from 'express';
 import ms from 'ms';
 import jwt, { JwtPayload, SignOptions } from 'jsonwebtoken';
+import { measureOperation } from '../../utils/common/helpers/measureOperation.js';
 
 export const hashPassword = async (password: string) => {
-  return await bcrypt.hash(password, env?.SALT_ROUNDS);
+  return measureOperation('bcrypt.hash', () => bcrypt.hash(password, env?.SALT_ROUNDS));
 };
 
 export const comparePassword = async (password: string, hashedPassword: string) => {
-  return await bcrypt.compare(password, hashedPassword);
+  return measureOperation('bcrypt.compare', () => bcrypt.compare(password, hashedPassword));
 };
 
-export const signAccessToken = async (payload: JwtPayloadType) => {
-  return jwt.sign(payload, env?.ACCESS_TOKEN_SECRET, {
+export const signAccessToken = (payload: JwtPayloadType) => {
+  return jwt.sign(payload, env?.ACCESS_TOKEN_SECRET!, {
     expiresIn: env?.ACCESS_TOKEN_EXPIRES_IN as SignOptions['expiresIn'],
   });
 };
 
-export const signRefreshToken = async (payload: JwtPayloadType) => {
-  return jwt.sign(payload, env?.REFRESH_TOKEN_SECRET, {
+export const signRefreshToken = (payload: JwtPayloadType) => {
+  return jwt.sign(payload, env?.REFRESH_TOKEN_SECRET!, {
     expiresIn: env?.REFRESH_TOKEN_EXPIRES_IN as SignOptions['expiresIn'],
   });
 };
