@@ -4,9 +4,10 @@ import { deadLetterQueue } from '../queues/deadLetterQueue.js';
 import { redisConnection } from '../lib/redis.js';
 import { analyticsService } from '../modules/analytics/anayltics.container.js';
 import { RecordAnalyticsJob } from './workers.type.js';
+import { analyticsQueue } from '../queues/analyticsQueue.js';
 
 new Worker<RecordAnalyticsJob>(
-  'analyticsQueue',
+  analyticsQueue.name,
   async (job) => {
     try {
       if (job.name === 'record-analytics') {

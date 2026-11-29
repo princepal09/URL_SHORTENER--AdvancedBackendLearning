@@ -2,7 +2,7 @@ import { ShortURL } from '../../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma.js';
 import { measureQuery } from '../../utils/common/helpers/measureQuery.js';
 import { IUrlRepository } from './url.interface.js';
-import { createShortUrlType, updateShortUrlType } from './url.types.js';
+import { createShortUrlType, updateShortUrlType, UrlCursor } from './url.types.js';
 
 export class UrlRespository implements IUrlRepository {
   constructor() {}
@@ -39,13 +39,78 @@ export class UrlRespository implements IUrlRepository {
   }
 
   async findTopHotUrls(limit: number): Promise<ShortURL[]> {
-    return measureQuery("findTopHotUrls", () => 
+    return measureQuery('findTopHotUrls', () =>
       prisma.shortURL.findMany({
         orderBy: {
-          clickCount: "desc"
+          clickCount: 'desc',
         },
-        take:limit
-      })
-    )
+        take: limit,
+      }),
+    );
+  }
+
+  async findShortUrlByIdAndUserId(id: string, userId: string) {
+    return measureQuery('findShortUrlByIdAndUserId', () =>
+      prisma.shortURL.findFirst({
+        where: {
+          id,
+          userId,
+        },
+      }),
+    );
+  }
+
+  async findShortUrlsByUserId(
+    userId: string,
+    limit: number = 10,
+    cursor?: UrlCursor,
+  ): Promise<ShortURL[]> {
+    return measureQuery('findShortUrlsByUserId', () =>
+      prisma.shortURL.findMany({
+        where: {
+          userId,
+
+          ...(cursor && {
+            OR: [
+              {
+                createdAt: {
+                  lt: cursor.createdAt,
+                },
+              },
+
+              {
+                createdAt: cursor.createdAt,
+
+                id: {
+                  lt: cursor.id,
+                },
+              },
+            ],
+          }),
+        },
+        orderBy: [
+          {
+            createdAt: 'desc',
+          },
+          {
+            id: 'desc',
+          },
+        ],
+
+        take: limit + 1,
+      }),
+    );
+  }
+
+  async simulateLongQuery(): Promise<unknown> {
+    console.log(`Starting query: ${new Date().toISOString()}`);
+
+    const result = await prisma.$queryRaw`
+           SELECT 'done'::text
+           FROM pg_sleep(10)
+         `;
+    console.log(`Finished query: ${new Date().toISOString()}`);
+
+    return result;
   }
 }

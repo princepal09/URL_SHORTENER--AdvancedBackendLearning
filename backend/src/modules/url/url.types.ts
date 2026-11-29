@@ -16,3 +16,7 @@ export type shortUrlType = {
   createdAt: string;
   updatedAt: string;
 };
+export type UrlCursor = {
+  createdAt: Date;
+  id: string
+}

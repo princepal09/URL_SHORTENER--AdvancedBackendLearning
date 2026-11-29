@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { urlService } from './url.container.js';
 import { sendResponse } from '../../utils/response/AppResponse.js';
 import { analyticsQueue } from '../../queues/analyticsQueue.js';
+import { analyticsService } from '../analytics/anayltics.container.js';
 
 export class UrlController {
   createshortUrl = catchAsync(async (req: Request, res: Response) => {
@@ -42,7 +43,6 @@ export class UrlController {
         removeOnFail: 5000,
       },
     );
-
     res.redirect(shortUrl.originalUrl);
   });
 
@@ -55,6 +55,35 @@ export class UrlController {
     sendResponse(res, 201, {
       success: true,
       message: 'Original URL Updated Successfully',
+      data: result,
+    });
+  });
+
+  getUserUrls = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user?.userId as string;
+    const limit = req.query.limit ? Number(req.query.limit) : 2;
+    const cursor = req.query.cursor as string | undefined;
+
+    const result = await urlService.getUserUrls(userId, limit, cursor);
+
+    sendResponse(res, 200, {
+      success: true,
+      message: 'User URLs fetched successfully',
+      data: result,
+    });
+  });
+
+  getUrlAnalytics = catchAsync(async (req: Request, res: Response) => {
+    const userId = req.user?.userId as string;
+    const shortUrlId = req.params.id as string;
+    const limit = req.query.limit ? Number(req.query.limit) : 2;
+    const cursor = req.query.cursor as string | undefined;
+
+    const result = await analyticsService.getAnalytics(userId, shortUrlId, limit, cursor);
+
+    sendResponse(res, 200, {
+      success: true,
+      message: 'URL analytics fetched successfully',
       data: result,
     });
   });

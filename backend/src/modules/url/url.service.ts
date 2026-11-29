@@ -1,7 +1,14 @@
 import { logger } from '../../config/logger.js';
 import { AppError } from '../../utils/common/error/AppError.js';
+import { bloomService } from '../bloom/bloom.container.js';
 import { deleteCache, getCache, setCache } from './cache/cache.service.js';
-import { createShortCode, getShortUrlCacheKey, parseUrl } from './url.helpers.js';
+import {
+  createShortCode,
+  decodeCursor,
+  encodeCursor,
+  getShortUrlCacheKey,
+  parseUrl,
+} from './url.helpers.js';
 import { IUrlRepository } from './url.interface.js';
 import { UpdateUrlInputType, UrlInputType } from './url.schema.js';
 
@@ -12,9 +19,6 @@ export class UrlService {
     const originalUrl = data.originalUrl;
 
     const parsedOriginalUrl = parseUrl(originalUrl);
-
-    console.log(parsedOriginalUrl);
-
     const MAX_RETRIES = 5;
 
     for (let i = 0; i < MAX_RETRIES; i++) {
@@ -22,14 +26,32 @@ export class UrlService {
 
       const existingShortUrl = await this.urlRepo.findShortUrlByShortCode(shortCode);
 
-      if (!existingShortUrl) {
-        const shortUrl = await this.urlRepo.createShortUrl({
-          originalUrl: parsedOriginalUrl,
-          userId,
+      if (existingShortUrl) {
+        continue;
+      }
+
+      const shortUrl = await this.urlRepo.createShortUrl({
+        originalUrl: parsedOriginalUrl,
+        userId,
+        shortCode,
+      });
+
+      try {
+        await bloomService.add(shortCode);
+
+        logger.info({
+          event: 'BLOOM_FILTER_UPDATED',
           shortCode,
         });
-        return shortUrl;
+      } catch (error) {
+        logger.warn({
+          event: 'BLOOM_FILTER_UPDATE_FAILED',
+          shortCode,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
       }
+
+      return shortUrl;
     }
 
     throw new AppError('Short code for this url already exists', 400);
@@ -54,7 +76,13 @@ export class UrlService {
       throw new AppError('Short URL not found', 404);
     }
 
-    await setCache(getShortUrlCacheKey(shortUrl.shortCode), JSON.stringify(shortUrl), 300);
+    await setCache(
+      getShortUrlCacheKey(shortUrl.shortCode),
+      JSON.stringify({
+        shortUrlId: shortUrl.id,
+        originalUrl: shortUrl.originalUrl,
+      }),
+    );
 
     return shortUrl;
   }
@@ -78,8 +106,44 @@ export class UrlService {
 
     await deleteCache(getShortUrlCacheKey(shortCode));
 
-    await setCache(getShortUrlCacheKey(updatedShortUrl.shortCode), JSON.stringify(shortUrl), 300);
+    await setCache(
+      getShortUrlCacheKey(updatedShortUrl.shortCode),
+      JSON.stringify({
+        shortUrlId: updatedShortUrl.id,
+        originalUrl: updatedShortUrl.originalUrl,
+      }),
+    );
 
     return updatedShortUrl;
+  }
+
+  async getUserUrls(userId: string, limit: number, cursor?: string) {
+    const safeLimit = Math.min(Math.max(limit, 1), 100);
+  
+    const decodedCursor = cursor ? decodeCursor(cursor) : undefined;
+  
+    const urls = await this.urlRepo.findShortUrlsByUserId(
+      userId,
+      safeLimit,
+      decodedCursor,
+    );
+  
+    const hasMore = urls.length > safeLimit;
+    const pageItems = hasMore ? urls.slice(0, safeLimit) : urls;
+    const lastItem = pageItems[pageItems.length - 1];
+  
+    const nextCursor =
+      hasMore && lastItem
+        ? encodeCursor({
+            createdAt: lastItem.createdAt,
+            id: lastItem.id,
+          })
+        : null;
+  
+    return {
+      items: pageItems,
+      nextCursor,
+      hasMore,
+    };
   }
 }

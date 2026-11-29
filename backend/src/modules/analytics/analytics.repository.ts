@@ -10,18 +10,76 @@ import { IAnalyticsRepository } from './anayltics.interface.js';
 
 export class AnalyticsRepository implements IAnalyticsRepository {
   async createAnalytics(data: createAnalyticsType): Promise<ClickAnalytics> {
-      return measureQuery("createAnalytics", () =>
-        prisma.clickAnalytics.create({
-          data,
-        }),
-      );
-    }
+    return measureQuery("createAnalytics", () =>
+      prisma.clickAnalytics.create({
+        data,
+      }),
+    );
+  }
 
-  async recordClick(data: RecordClickInputType): Promise<void> {}
+  async recordClick(data: RecordClickInputType): Promise<void> {
+    measureQuery("recordClick", () =>
+      prisma.$transaction([
+        prisma.clickAnalytics.create({
+          data: {
+            shortUrlId: data.shortUrlId,
+            ipAddress: data.ipAddress,
+            userAgent: data.userAgent,
+            referrer: data.referrer
+          }
+        }),
+
+        prisma.shortURL.update({
+          where: {
+            id: data.shortUrlId,
+
+          },
+          data: {
+            clickCount: {
+              increment: 1
+            }
+          }
+        })
+      ])
+    )
+  }
 
   async findAnalyticsByShortUrlId(
     shortUrlId: string,
     limit: number,
     cursor?: AnalyticsCursorType,
-  ): Promise<ClickAnalytics[]> {}
-}
+  ): Promise<ClickAnalytics[]> {
+    return measureQuery("findAnalyticsByShortUrlId", () =>
+      prisma.clickAnalytics.findMany({
+        where: {
+          shortUrlId,
+          ...(cursor && {
+            OR: [
+              {
+                clickedAt: {
+                  lt: cursor.clickedAt,
+                },
+              },
+              {
+                clickedAt: cursor.clickedAt,
+                id: {
+                  lt: cursor.id,
+                },
+              },
+            ],
+          }),
+        },
+        orderBy: [
+          {
+            clickedAt: "desc",
+          },
+          {
+            id: "desc",
+          },
+        ],
+        take: limit + 1,
+      }),
+    );
+  }
+
+}  
