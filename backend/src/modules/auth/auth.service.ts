@@ -1,6 +1,6 @@
 import { logger } from '../../config/logger.js';
 import { AppError } from '../../utils/common/error/AppError.js';
-import { hashPassword, signAccessToken, signRefreshToken } from './auth.helper.js';
+import { comparePassword, hashPassword, signAccessToken, signRefreshToken } from './auth.helper.js';
 import { IAuthRepository } from './auth.interface.js';
 import { toUserResponse } from './auth.response.js';
 import { LoginUserInputType, RegisterUserInputType } from './auth.schema.js';
@@ -54,7 +54,7 @@ export class AuthService {
       throw new AppError('Invalid email or password', 401);
     }
 
-    const verifiedPassword = await hashPassword(data.password);
+    const verifiedPassword = await comparePassword(data.password, user.passwordHash);
 
     if (!verifiedPassword) {
       throw new AppError('Invalid email or password', 401);

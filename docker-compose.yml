@@ -11,7 +11,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
     networks:
-      - pg-net
+      - url-shortener-network
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d url_shortener"]
       interval: 5s
@@ -30,21 +30,21 @@ services:
     volumes:
       - pgadmin_data:/var/lib/pgadmin
     networks:
-      - pg-net
+      - url-shortener-network
     depends_on:
       postgres:
         condition: service_healthy
     restart: unless-stopped
 
   redis: 
-    image: redis:7-alpine
+    image: redis/redis-stack-server:latest
     container_name: my-redis
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
     networks:
-      - pg-net
+      - url-shortener-network
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -53,7 +53,7 @@ services:
     restart: unless-stopped        
 
 networks:
-  pg-net:
+  url-shortener-network:
 
 volumes:
   pgdata:

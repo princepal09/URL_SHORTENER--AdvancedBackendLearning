@@ -18,9 +18,9 @@ export class AnalyticsRepository implements IAnalyticsRepository {
   }
 
   async recordClick(data: RecordClickInputType): Promise<void> {
-    measureQuery("recordClick", () =>
-      prisma.$transaction([
-        prisma.clickAnalytics.create({
+   await measureQuery("recordClick", () =>
+       prisma.$transaction([
+         prisma.clickAnalytics.create({
           data: {
             shortUrlId: data.shortUrlId,
             ipAddress: data.ipAddress,
@@ -29,7 +29,7 @@ export class AnalyticsRepository implements IAnalyticsRepository {
           }
         }),
 
-        prisma.shortURL.update({
+         prisma.shortURL.update({
           where: {
             id: data.shortUrlId,
 
