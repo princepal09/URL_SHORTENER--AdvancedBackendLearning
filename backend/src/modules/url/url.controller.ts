@@ -50,7 +50,7 @@ export class UrlController {
     const shortCode = req.params.shortCode as string;
     const userId = req.user?.userId as string;
     const { updatedOriginalUrl } = req.body;
-    const result = await urlService.updateShortUrl(userId, shortCode, { updatedOriginalUrl });
+    const result = await urlService.updateOriginalUrl(userId, shortCode, { updatedOriginalUrl });
 
     sendResponse(res, 201, {
       success: true,
@@ -85,6 +85,15 @@ export class UrlController {
       success: true,
       message: 'URL analytics fetched successfully',
       data: result,
+    });
+  });
+
+  simulateLongQuery = catchAsync(async (_req: Request, res: Response) => {
+    await urlService.simulateLongQuery();
+
+    sendResponse(res, 200, {
+      success: true,
+      message: 'Done',
     });
   });
 }
