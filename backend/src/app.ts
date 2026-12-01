@@ -11,6 +11,7 @@ import { globalRateLimitter } from './middlewares/rate-limit/global-rate-limit.m
 import healthRouter from "./modules/health-check/health.route.js"
 const app = express();
 
+app.disable("x-powered-by"); //	Remove the framework-identification header
 app.use(helmet());
 app.use(requestLogger);
 app.use(express.json());
