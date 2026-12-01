@@ -8,7 +8,7 @@ import authRouter from './modules/auth/auth.route.js';
 import urlRouter from './modules/url/url.route.js';
 import { env } from './config/env.config.js';
 import { globalRateLimitter } from './middlewares/rate-limit/global-rate-limit.middleware.js';
-
+import healthRouter from "./modules/health-check/health.route.js"
 const app = express();
 
 app.use(helmet());
@@ -22,13 +22,7 @@ app.use(
 );
 app.use(cookieParser());
 
-app.get('/health', (_req, res) => {
-  return res.status(200).json({
-    success: true,
-    message: 'URL SHORTENER API IS WOKING FINE',
-  });
-});
-
+app.use('/health', healthRouter);
 app.use(globalRateLimitter);
 
 app.use('/api/v1/auth', authRouter);
