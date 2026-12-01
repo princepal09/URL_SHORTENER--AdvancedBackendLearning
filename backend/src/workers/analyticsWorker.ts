@@ -6,7 +6,7 @@ import { analyticsService } from '../modules/analytics/anayltics.container.js';
 import { RecordAnalyticsJob } from './workers.type.js';
 import { analyticsQueue } from '../queues/analyticsQueue.js';
 
-new Worker<RecordAnalyticsJob>(
+export const analyticsWorker  = new Worker<RecordAnalyticsJob>(
   analyticsQueue.name,
   async (job) => {
     try {

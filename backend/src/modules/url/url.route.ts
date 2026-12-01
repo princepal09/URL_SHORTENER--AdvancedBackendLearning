@@ -9,6 +9,8 @@ const router = express.Router();
 
 const userController = new UrlController();
 
+
+//CREATE URL
 router.post(
   '/',
   authMiddleware,
@@ -16,12 +18,24 @@ router.post(
   validate(createUrlSchema),
   userController.createshortUrl,
 );
+
+//REDIRECT TO URL
 router.get('/:shortCode', userController.redirectToOriginURL);
+
+//UPDATE URL
 router.patch(
   '/:shortCode',
   validate(updateUrlSchema),
   authMiddleware,
   userController.updateOriginalUrl,
 );
+
+// GET ALL USERS
+router.get("/", authMiddleware, userController.getUserUrls);
+
+//GET ANALYTICS
+router.get("/:id/analytics", authMiddleware, userController.getUrlAnalytics)
+
+
 
 export default router;

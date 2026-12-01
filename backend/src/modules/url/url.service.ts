@@ -145,7 +145,7 @@ export class UrlService {
 
       logger.info({
         event: 'CACHE_REBUILT',
-        shortCode,
+        shortCode, 
       });
 
       return response;
