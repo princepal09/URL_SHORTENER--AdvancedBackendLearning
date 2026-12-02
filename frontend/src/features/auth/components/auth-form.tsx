@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Check,
-  CheckCircle2,
   Eye,
   EyeOff,
   LoaderCircle,
@@ -33,8 +33,7 @@ import { useAuthStore } from "../auth.store";
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const isRegister = mode === "register";
   const [showPassword, setShowPassword] = useState(false);
-  const [completed, setCompleted] = useState(false);
-  const session = useAuthStore((state) => state.session);
+  const router = useRouter();
   const setSession = useAuthStore((state) => state.setSession);
   const {
     register,
@@ -56,42 +55,19 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           })
         : await login({ email: data.email, password: data.password });
       setSession(result);
-      setCompleted(true);
       toast.success(isRegister ? "Your account is ready!" : "Welcome back!");
+      const next = new URLSearchParams(window.location.search).get("next");
+      const destination =
+        next && /^\/dashboard(?:[/?]|$)/.test(next) && !next.includes("\\")
+          ? next
+          : "/dashboard";
+      router.replace(destination);
+      router.refresh();
     } catch (error) {
       const message = authErrorMessage(error);
       setError("root", { message });
       toast.error(message);
     }
-  }
-
-  if (completed && session) {
-    return (
-      <div
-        className="[&_h2]:mt-3 [&_h2]:text-[32px] [&_h2]:leading-[1.23] [&_h2]:font-semibold [&_h2]:tracking-[-1.3px] [&>p]:mt-[17px] [&>p]:text-sm [&>p]:leading-[1.8] [&>p]:text-[#737e90] [&>p]:[overflow-wrap:anywhere] [&>p_strong]:font-medium [&>p_strong]:text-[#364257] dark:[&>p]:text-[#a1aec2] dark:[&>p_strong]:text-[#dae4f3]"
-        role="status"
-      >
-        <span className="mb-7 grid size-[70px] place-items-center rounded-[22px] bg-[#edf4ff] text-[#0866ff] dark:bg-[#1c3050] dark:text-[#6ea8ff]">
-          <CheckCircle2 size={32} />
-        </span>
-        <span className="block text-[10px] font-semibold tracking-[1.4px] text-[#758093] dark:text-[#a1aec2]">
-          YOU’RE ALL SET
-        </span>
-        <h2>{isRegister ? "Welcome to Shortly." : "Good to see you again."}</h2>
-        <p>
-          You’re signed in as <strong>{session.user.email}</strong>.
-        </p>
-        <div className="mt-[26px] flex items-center gap-[13px] rounded-[18px] bg-[#f4f7fc] p-5 text-[#0866ff] [&_div]:flex [&_div]:flex-1 [&_div]:flex-col [&_div]:gap-1 [&_strong]:text-sm [&_strong]:text-[#29364e] [&_span]:text-xs [&_span]:text-[#758196] dark:bg-[#1b2433] dark:text-[#6ea8ff] dark:[&_strong]:text-[#dae4f3] dark:[&_span]:text-[#a1aec2]">
-          <UserRound size={20} />
-          <div>
-            <strong>{session.user.name}</strong>
-            <span>Your account is ready to go.</span>
-          </div>
-          <Check size={19} />
-        </div>
-        <p className="text-xs!">Your links dashboard is coming next.</p>
-      </div>
-    );
   }
 
   return (

@@ -1,9 +1,10 @@
-import { z } from 'zod';
+import { z } from "zod";
 
 export const envSchema = z.object({
   NODE_ENV: z.string(),
   PORT: z.coerce.number(),
   FRONTEND_URL: z.url(),
+  COOKIE_DOMAIN: z.string().min(1).optional(),
   DATABASE_URL: z.string(),
   SALT_ROUNDS: z.coerce.number(),
   ACCESS_TOKEN_SECRET: z.string(),
@@ -29,7 +30,6 @@ export const envSchema = z.object({
   JITTER_PERCENT: z.coerce.number(),
   RAZORPAY_KEY_ID: z.string().min(1),
   RAZORPAY_KEY_SECRET: z.string().min(1),
-  RAZORPAY_WEBHOOK_SECRET: z.string().min(1),
 });
 
 export type Env = z.infer<typeof envSchema>;

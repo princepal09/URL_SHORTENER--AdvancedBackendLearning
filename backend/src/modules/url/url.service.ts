@@ -1,23 +1,34 @@
-import { logger } from '../../config/logger.js';
-import { AppError } from '../../utils/common/error/AppError.js';
-import { bloomService } from '../bloom/bloom.container.js';
-import { LockService } from '../lock/lock.service.js';
-import { deleteCache, getCache, setCache } from './cache/cache.service.js';
+import { logger } from "../../config/logger.js";
+import { AppError } from "../../utils/common/error/AppError.js";
+import { bloomService } from "../bloom/bloom.container.js";
+import { LockService } from "../lock/lock.service.js";
+import { deleteCache, getCache, setCache } from "./cache/cache.service.js";
 import {
   createShortCode,
   decodeCursor,
   encodeCursor,
   getShortUrlCacheKey,
   parseUrl,
-} from './url.helpers.js';
-import { IUrlRepository } from './url.interface.js';
-import { UpdateUrlInputType, UrlInputType } from './url.schema.js';
+} from "./url.helpers.js";
+import { IUrlRepository } from "./url.interface.js";
+import { UpdateUrlInputType, UrlInputType } from "./url.schema.js";
+import { FREE_URL_LIMIT } from "../../config/plans.js";
 
 export class UrlService {
   constructor(
     private urlRepo: IUrlRepository,
     private readonly lockService: LockService,
   ) {}
+
+  async getUsage(userId: string) {
+    const usage = await this.urlRepo.getUsage(userId);
+    if (!usage) throw new AppError("User not found", 404);
+    return {
+      ...usage,
+      freeLimit: FREE_URL_LIMIT,
+      remaining: usage.isPro ? null : Math.max(0, FREE_URL_LIMIT - usage.used),
+    };
+  }
 
   async createShortUrl(data: UrlInputType, userId: string) {
     const originalUrl = data.originalUrl;
@@ -28,7 +39,8 @@ export class UrlService {
     for (let i = 0; i < MAX_RETRIES; i++) {
       const shortCode = createShortCode();
 
-      const existingShortUrl = await this.urlRepo.findShortUrlByShortCode(shortCode);
+      const existingShortUrl =
+        await this.urlRepo.findShortUrlByShortCode(shortCode);
 
       if (existingShortUrl) {
         continue;
@@ -44,21 +56,21 @@ export class UrlService {
         await bloomService.add(shortCode);
 
         logger.info({
-          event: 'BLOOM_FILTER_UPDATED',
+          event: "BLOOM_FILTER_UPDATED",
           shortCode,
         });
       } catch (error) {
         logger.warn({
-          event: 'BLOOM_FILTER_UPDATE_FAILED',
+          event: "BLOOM_FILTER_UPDATE_FAILED",
           shortCode,
-          error: error instanceof Error ? error.message : 'Unknown error',
+          error: error instanceof Error ? error.message : "Unknown error",
         });
       }
 
       return shortUrl;
     }
 
-    throw new AppError('Short code for this url already exists', 400);
+    throw new AppError("Short code for this url already exists", 400);
   }
 
   async getOriginalUrlFromShortCode(shortCode: string) {
@@ -66,15 +78,15 @@ export class UrlService {
 
     if (!mightExist) {
       logger.info({
-        event: 'BLOOM_FILTER_NEGATIVE',
+        event: "BLOOM_FILTER_NEGATIVE",
         shortCode,
       });
 
-      throw new AppError('Short Url not found', 404);
+      throw new AppError("Short Url not found", 404);
     }
 
     logger.info({
-      event: 'BLOOM_FILTER_POSITIVE',
+      event: "BLOOM_FILTER_POSITIVE",
       shortCode,
     });
 
@@ -83,14 +95,14 @@ export class UrlService {
     if (cachedShortUrl) {
       const parsedCachedShortUrl = JSON.parse(cachedShortUrl);
       logger.info({
-        event: 'CACHE_HIT',
+        event: "CACHE_HIT",
         shortCode,
       });
       return parsedCachedShortUrl;
     }
 
     logger.info({
-      event: 'CACHE_MISS',
+      event: "CACHE_MISS",
       shortCode,
     });
 
@@ -99,7 +111,7 @@ export class UrlService {
 
     if (!lock.acquired) {
       logger.info({
-        event: 'CACHE_REBUILD_IN_PROGRESS',
+        event: "CACHE_REBUILD_IN_PROGRESS",
         shortCode,
       });
 
@@ -110,7 +122,7 @@ export class UrlService {
       if (cachedAgain) {
         const parsedCachedAgain = JSON.parse(cachedAgain);
         logger.info({
-          event: 'CACHE_HIT_AFTER_WAIT',
+          event: "CACHE_HIT_AFTER_WAIT",
           shortCode,
         });
 
@@ -118,11 +130,11 @@ export class UrlService {
       }
 
       logger.warn({
-        event: 'CACHE_REBUILD_TIMEOUT',
+        event: "CACHE_REBUILD_TIMEOUT",
         shortCode,
       });
 
-      throw new AppError('Please retry shortly', 503);
+      throw new AppError("Please retry shortly", 503);
     }
 
     try {
@@ -130,10 +142,10 @@ export class UrlService {
 
       if (!shortUrl) {
         logger.warn({
-          event: 'BLOOM_FALSE_POSITIVE',
+          event: "BLOOM_FALSE_POSITIVE",
           shortCode,
         });
-        throw new AppError('Short Url not found', 404);
+        throw new AppError("Short Url not found", 404);
       }
 
       const response = {
@@ -141,11 +153,14 @@ export class UrlService {
         originalUrl: shortUrl.originalUrl,
       };
 
-      await setCache(getShortUrlCacheKey(shortUrl.shortCode), JSON.stringify(response));
+      await setCache(
+        getShortUrlCacheKey(shortUrl.shortCode),
+        JSON.stringify(response),
+      );
 
       logger.info({
-        event: 'CACHE_REBUILT',
-        shortCode, 
+        event: "CACHE_REBUILT",
+        shortCode,
       });
 
       return response;
@@ -156,16 +171,20 @@ export class UrlService {
       }
     }
   }
-  async updateOriginalUrl(userId: string, shortCode: string, data: UpdateUrlInputType) {
+  async updateOriginalUrl(
+    userId: string,
+    shortCode: string,
+    data: UpdateUrlInputType,
+  ) {
     const shortUrl = await this.urlRepo.findShortUrlByShortCode(shortCode);
     const parsedUpdateUrl = parseUrl(data.updatedOriginalUrl);
 
     if (!shortUrl) {
-      throw new AppError('Short URl not found', 404);
+      throw new AppError("Short URl not found", 404);
     }
 
     if (shortUrl?.userId !== userId) {
-      throw new AppError('You are not allowed to perform this action', 403);
+      throw new AppError("You are not allowed to perform this action", 403);
     }
 
     const updatedShortUrl = await this.urlRepo.updateShortUrl(shortCode, {
@@ -173,7 +192,7 @@ export class UrlService {
     });
 
     if (!updatedShortUrl) {
-      throw new AppError('You are not allowed to perform this action', 403);
+      throw new AppError("You are not allowed to perform this action", 403);
     }
 
     await deleteCache(getShortUrlCacheKey(shortCode));
@@ -194,7 +213,11 @@ export class UrlService {
 
     const decodedCursor = cursor ? decodeCursor(cursor) : undefined;
 
-    const urls = await this.urlRepo.findShortUrlsByUserId(userId, safeLimit, decodedCursor);
+    const urls = await this.urlRepo.findShortUrlsByUserId(
+      userId,
+      safeLimit,
+      decodedCursor,
+    );
 
     const hasMore = urls.length > safeLimit;
     const pageItems = hasMore ? urls.slice(0, safeLimit) : urls;

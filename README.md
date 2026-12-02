@@ -2,7 +2,7 @@
 
 A TypeScript URL shortener backend built with Express, PostgreSQL, Prisma, Redis, and BullMQ. The project explores cache-aside reads, Bloom filters, distributed locks, background click analytics, and scheduled cache warming.
 
-This repository currently contains the backend and local infrastructure. A Next.js frontend and Razorpay integration are not included in this checkout.
+This repository includes an Express backend, local infrastructure, and a Next.js frontend with authentication, a link dashboard, and a one-time Razorpay Pro upgrade. Free accounts can create 5 URLs; Pro accounts can create unlimited URLs. See [payment setup](backend/src/modules/payment/README.md).
 
 ## Features
 
@@ -150,7 +150,9 @@ Protected routes require:
 Authorization: Bearer <accessToken>
 ```
 
-Registration and login return the access token in `data.accessToken` and set an HTTP-only refresh-token cookie. Refresh and logout endpoints are not currently registered.
+Registration and login return the access token in `data.accessToken` and set HTTP-only access and refresh cookies. Protected endpoints accept a Bearer token or the access cookie. `POST /api/v1/auth/logout` clears both cookies. A refresh endpoint is not currently registered.
+
+The frontend calls Express directly through credentialed Axios requests; it has no `app/api` handlers. For local development, run both apps on `localhost`, set backend `FRONTEND_URL=http://localhost:3000`, and frontend `NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1`. Deployed subdomains must share a cookie domain for the frontend Proxy guard; see the payment setup guide.
 
 | Method | Route                       | Authentication           | Purpose                                 |
 | ------ | --------------------------- | ------------------------ | --------------------------------------- |
@@ -359,6 +361,6 @@ No automated test script is currently configured in `package.json`.
 - A cache rebuild can outlive its lock TTL. Lock waiters recheck once after 100 ms and can receive `503`.
 - Cache warmer writes are not coordinated with destination updates and can overwrite a newer cached destination with an older snapshot. Per-command pipeline errors are not inspected before reporting a successful run.
 - Analytics processing has no idempotency key; duplicate job delivery can double-count a click. There is no scheduled cache-warmer retry policy configured.
-- Refresh/logout routes, a frontend, and payment integration are not included. Deployment-specific proxy and monitoring configuration must be supplied separately.
+- A refresh route and automatic payment reconciliation are not included. Payment confirmation uses the Checkout callback and backend verification without webhooks. Deployment-specific proxy and monitoring configuration must be supplied separately.
 
 These are areas for further development; the repository demonstrates the mechanisms without claiming measured production throughput or availability.

@@ -1,11 +1,20 @@
-import { catchAsync } from '../../utils/common/helpers/catchAsync.js';
-import { Request, Response } from 'express';
-import { urlService } from './url.container.js';
-import { sendResponse } from '../../utils/response/AppResponse.js';
-import { analyticsQueue } from '../../queues/analyticsQueue.js';
-import { analyticsService } from '../analytics/anayltics.container.js';
+import { catchAsync } from "../../utils/common/helpers/catchAsync.js";
+import { Request, Response } from "express";
+import { urlService } from "./url.container.js";
+import { sendResponse } from "../../utils/response/AppResponse.js";
+import { analyticsQueue } from "../../queues/analyticsQueue.js";
+import { analyticsService } from "../analytics/anayltics.container.js";
 
 export class UrlController {
+  getUsage = catchAsync(async (req: Request, res: Response) => {
+    const result = await urlService.getUsage(req.user!.userId);
+    sendResponse(res, 200, {
+      success: true,
+      message: "URL allowance fetched",
+      data: result,
+    });
+  });
+
   createshortUrl = catchAsync(async (req: Request, res: Response) => {
     const { originalUrl } = req.body;
 
@@ -15,7 +24,7 @@ export class UrlController {
 
     sendResponse(res, 201, {
       success: true,
-      message: 'Short URL Created Successfully',
+      message: "Short URL Created Successfully",
       data: result,
     });
   });
@@ -26,17 +35,17 @@ export class UrlController {
     const shortUrl = await urlService.getOriginalUrlFromShortCode(shortCode);
 
     await analyticsQueue.add(
-      'record-analytics',
+      "record-analytics",
       {
         shortUrlId: shortUrl.shortUrlId,
         ipAddress: req.ip,
-        userAgent: req.headers['user-agent'],
-        referrer: req.get('Referer'),
+        userAgent: req.headers["user-agent"],
+        referrer: req.get("Referer"),
       },
       {
         attempts: 5,
         backoff: {
-          type: 'exponential',
+          type: "exponential",
           delay: 2000,
         },
         removeOnComplete: 1000,
@@ -50,11 +59,13 @@ export class UrlController {
     const shortCode = req.params.shortCode as string;
     const userId = req.user?.userId as string;
     const { updatedOriginalUrl } = req.body;
-    const result = await urlService.updateOriginalUrl(userId, shortCode, { updatedOriginalUrl });
+    const result = await urlService.updateOriginalUrl(userId, shortCode, {
+      updatedOriginalUrl,
+    });
 
     sendResponse(res, 201, {
       success: true,
-      message: 'Original URL Updated Successfully',
+      message: "Original URL Updated Successfully",
       data: result,
     });
   });
@@ -68,7 +79,7 @@ export class UrlController {
 
     sendResponse(res, 200, {
       success: true,
-      message: 'User URLs fetched successfully',
+      message: "User URLs fetched successfully",
       data: result,
     });
   });
@@ -79,11 +90,16 @@ export class UrlController {
     const limit = req.query.limit ? Number(req.query.limit) : 2;
     const cursor = req.query.cursor as string | undefined;
 
-    const result = await analyticsService.getAnalytics(userId, shortUrlId, limit, cursor);
+    const result = await analyticsService.getAnalytics(
+      userId,
+      shortUrlId,
+      limit,
+      cursor,
+    );
 
     sendResponse(res, 200, {
       success: true,
-      message: 'URL analytics fetched successfully',
+      message: "URL analytics fetched successfully",
       data: result,
     });
   });
@@ -93,7 +109,7 @@ export class UrlController {
 
     sendResponse(res, 200, {
       success: true,
-      message: 'Done',
+      message: "Done",
     });
   });
 }

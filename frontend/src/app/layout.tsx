@@ -14,7 +14,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Shortly · Small links. Big ideas.",
-  description: "A simpler home for your links. Create, share, and track short links with Shortly.",
+  description:
+    "A simpler home for your links. Create, share, and track short links with Shortly.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="flex min-h-full w-full min-w-0 flex-col">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
