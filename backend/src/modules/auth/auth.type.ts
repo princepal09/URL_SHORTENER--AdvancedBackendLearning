@@ -13,6 +13,7 @@ export type UserResponseType = {
   name: string;
   email: string;
   id: string;
+  isPro: boolean;
   createdAt: Date;
   updatedAt: Date;
 };

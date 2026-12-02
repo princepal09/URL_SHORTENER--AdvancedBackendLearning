@@ -27,6 +27,9 @@ export const envSchema = z.object({
   WARM_HOT_URLS_LIMIT: z.coerce.number(),
   LOCK_TTL_SECONDS: z.coerce.number(),
   JITTER_PERCENT: z.coerce.number(),
+  RAZORPAY_KEY_ID: z.string().min(1),
+  RAZORPAY_KEY_SECRET: z.string().min(1),
+  RAZORPAY_WEBHOOK_SECRET: z.string().min(1),
 });
 
 export type Env = z.infer<typeof envSchema>;
