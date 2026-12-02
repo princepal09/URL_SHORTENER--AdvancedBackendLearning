@@ -93,7 +93,7 @@ REFRESH_TOKEN_SECRET=replace-with-a-different-random-secret
 
 Replace `YOUR_POSTGRES_PASSWORD` with the PostgreSQL password in `docker-compose.yml`. URL-encode special characters in connection-string credentials. Keep the other required values from `.env.sample`, and replace its sample JWT secrets.
 
-**Current connection detail:** the cache client reads `REDIS_URL`, but BullMQ receives an options object without a host or port and defaults to `127.0.0.1:6379`. The local setup uses this address. Changing `REDIS_URL` alone does not move the queues to another Redis server.
+**Redis connections:** the cache client, BullMQ queues, and workers share connection settings parsed from `REDIS_URL`, including credentials, port, database index, and TLS when the URL uses `rediss://`. Set the hosted database eviction policy to `noeviction` for BullMQ.
 
 ### 4. Generate Prisma Client and apply migrations
 
@@ -152,7 +152,11 @@ Authorization: Bearer <accessToken>
 
 Registration and login return the access token in `data.accessToken` and set HTTP-only access and refresh cookies. Protected endpoints accept a Bearer token or the access cookie. `POST /api/v1/auth/logout` clears both cookies. A refresh endpoint is not currently registered.
 
-The frontend calls Express directly through credentialed Axios requests; it has no `app/api` handlers. For local development, run both apps on `localhost`, set backend `FRONTEND_URL=http://localhost:3000`, and frontend `NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1`. Deployed subdomains must share a cookie domain for the frontend Proxy guard; see the payment setup guide.
+The frontend sends credentialed Axios requests to `/api/v1` on its own origin. A Next.js rewrite forwards these to Express without any `app/api` handlers, so HTTP-only cookies belong to the frontend domain and its Proxy can read them.
+
+Locally, set frontend `BACKEND_URL=http://localhost:4000` and `NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1`; set backend `FRONTEND_URL=http://localhost:3000` and `NODE_ENV=development`. Use `localhost` consistently and leave backend `COOKIE_DOMAIN` unset.
+
+On Vercel, set frontend `BACKEND_URL=https://YOUR-BACKEND.onrender.com` and `NEXT_PUBLIC_API_URL=https://YOUR-BACKEND.onrender.com/api/v1`. The public variable supplies shareable short-link URLs; Axios uses the relative rewrite path. On Render, set `FRONTEND_URL=https://shortly-pi-sooty.vercel.app` and `NODE_ENV=production`, and leave `COOKIE_DOMAIN` unset. Redeploy after changing frontend variables (rewrite destinations are resolved during the build), then log in again to obtain cookies on the frontend domain. Preview domains need their own matching backend origin configuration.
 
 | Method | Route                       | Authentication           | Purpose                                 |
 | ------ | --------------------------- | ------------------------ | --------------------------------------- |

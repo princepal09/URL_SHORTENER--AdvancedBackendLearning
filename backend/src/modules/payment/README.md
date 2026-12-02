@@ -5,11 +5,12 @@ create unlimited URLs after a one-time upgrade. Existing links keep working.
 The creation repository locks the user's database row, checks usage, and inserts
 the link in one transaction so concurrent requests cannot bypass the allowance.
 
-The dashboard calls Express directly with credentialed Axios requests. Configure
-`FRONTEND_URL` in the backend and `NEXT_PUBLIC_API_URL` in the frontend. Locally,
-use `localhost` for both apps so Next.js Proxy sees the backend's HTTP-only access
-cookie. Deployed frontend/backend subdomains must share their parent cookie
-domain with `COOKIE_DOMAIN`; unrelated domains cannot share the Proxy cookie.
+The dashboard sends credentialed Axios requests to `/api/v1` on the frontend
+origin. A Next.js rewrite forwards them to the Express origin in `BACKEND_URL`,
+so its HTTP-only cookies are visible to Next.js Proxy locally and on Vercel.
+Set backend `FRONTEND_URL` to the frontend origin and leave `COOKIE_DOMAIN`
+unset. Frontend `NEXT_PUBLIC_API_URL` supplies public short-link URLs. See the
+root README for local and production environment values.
 
 ## Endpoints
 
