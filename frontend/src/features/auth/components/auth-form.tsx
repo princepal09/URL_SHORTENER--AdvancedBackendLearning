@@ -39,6 +39,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     register,
     handleSubmit,
     setError,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm<RegisterInput>({
     resolver: zodResolver(isRegister ? registerSchema : loginFormSchema),
@@ -54,6 +55,10 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             password: data.password,
           })
         : await login({ email: data.email, password: data.password });
+      // Clear credentials before navigation so returning after logout cannot
+      // restore the previous form values from Next.js's preserved page state.
+      reset({ name: "", email: "", password: "" });
+      setShowPassword(false);
       setSession(result);
       toast.success(isRegister ? "Your account is ready!" : "Welcome back!");
       const next = new URLSearchParams(window.location.search).get("next");
