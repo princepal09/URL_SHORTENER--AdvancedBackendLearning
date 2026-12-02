@@ -1,27 +1,25 @@
-import { Redis } from 'ioredis';
-import { env } from '../config/env.config.js';
-import { logger } from '../config/logger.js';
+import { Redis } from "ioredis";
+import { env } from "../config/env.config.js";
+import { logger } from "../config/logger.js";
+import { createRedisConnectionOptions } from "./redis.options.js";
 
+export const redisConnection = createRedisConnectionOptions(env.REDIS_URL);
 
-export const redisConnection = {
-  maxRetriesPerRequest: null,
-};
+export const redis = new Redis(redisConnection);
 
-export const redis = new Redis(env.REDIS_URL, redisConnection);
-
-redis.on('connect', () => {
-  logger.info('Redis connected successfully');
+redis.on("connect", () => {
+  logger.info("Redis connected successfully");
 });
 
 redis.on("ready", async () => {
   logger.info("Redis is ready.");
 });
 
-redis.on('error', (err) => {
+redis.on("error", (err) => {
   logger.error({
     status: false,
-    message: 'Redis failed to connect',
-    error: err,
+    message: "Redis failed to connect",
+    error: err.message,
   });
 });
 
